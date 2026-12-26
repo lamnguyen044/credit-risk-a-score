@@ -1,6 +1,6 @@
 {
   "model": "LightGBM",
-  "train_date": "2026-12-23",
+  "train_date": "2026-12-26",
   "features": [
     "EXT_MEAN",
     "EXT_MIN",
@@ -18,8 +18,12 @@
     "CC6M_UTIL_MEAN",
     "PREV_CREDIT_APP_RATIO_MEAN",
     "PREV_REFUSED_RATE",
+    "PREV_RATE_LAST",
     "CC_UTIL_MEAN",
+    "PREV_RATE_MIN",
     "PREV_APPROVED_RATE",
+    "PREV_RATE_MEAN",
+    "PREV_PAY_RATIO_MEAN",
     "INS_LATE_RATE",
     "CC_ATM_MONTH_RATE",
     "REGION_RATING_CLIENT_W_CITY",
@@ -27,6 +31,7 @@
     "CC_ATM_CNT_MEAN",
     "DAYS_LAST_PHONE_CHANGE",
     "INS180_LATE_MAX",
+    "INS1000_DAYS_DIFF_MAX",
     "PREV_CREDIT_APP_RATIO_MIN",
     "CC_UTIL_MAX",
     "PREV_REFUSED_CNT",
@@ -40,6 +45,7 @@
     "REGION_POPULATION_RELATIVE",
     "FLOORSMAX_AVG",
     "TOTALAREA_MODE",
+    "INS1000_DAYS_DIFF_MEAN",
     "APARTMENTS_AVG",
     "ELEVATORS_AVG",
     "REG_CITY_NOT_WORK_CITY",
@@ -55,8 +61,10 @@
     "POS_MONTH_CNT",
     "POS_LOAN_CNT",
     "INS180_CNT",
+    "INS_INST_MAX",
     "BUR365_CREDIT_SUM",
     "BASEMENTAREA_AVG",
+    "ANNUITY_TO_MAX_INST",
     "NONLIVINGAREA_AVG",
     "CC_ATM_SHARE",
     "POS_DPD_DEF_RATE",
@@ -98,8 +106,12 @@
     "CC6M_UTIL_MEAN",
     "PREV_CREDIT_APP_RATIO_MEAN",
     "PREV_REFUSED_RATE",
+    "PREV_RATE_LAST",
     "CC_UTIL_MEAN",
+    "PREV_RATE_MIN",
     "PREV_APPROVED_RATE",
+    "PREV_RATE_MEAN",
+    "PREV_PAY_RATIO_MEAN",
     "INS_LATE_RATE",
     "CC_ATM_MONTH_RATE",
     "REGION_RATING_CLIENT_W_CITY",
@@ -107,6 +119,7 @@
     "CC_ATM_CNT_MEAN",
     "DAYS_LAST_PHONE_CHANGE",
     "INS180_LATE_MAX",
+    "INS1000_DAYS_DIFF_MAX",
     "PREV_CREDIT_APP_RATIO_MIN",
     "CC_UTIL_MAX",
     "PREV_REFUSED_CNT",
@@ -120,6 +133,7 @@
     "REGION_POPULATION_RELATIVE",
     "FLOORSMAX_AVG",
     "TOTALAREA_MODE",
+    "INS1000_DAYS_DIFF_MEAN",
     "APARTMENTS_AVG",
     "ELEVATORS_AVG",
     "REG_CITY_NOT_WORK_CITY",
@@ -135,8 +149,10 @@
     "POS_MONTH_CNT",
     "POS_LOAN_CNT",
     "INS180_CNT",
+    "INS_INST_MAX",
     "BUR365_CREDIT_SUM",
     "BASEMENTAREA_AVG",
+    "ANNUITY_TO_MAX_INST",
     "NONLIVINGAREA_AVG",
     "CC_ATM_SHARE",
     "POS_DPD_DEF_RATE",
@@ -331,7 +347,7 @@
       "Yes"
     ]
   },
-  "best_iteration": 1536,
+  "best_iteration": 1175,
   "params": {
     "boosting_type": "gbdt",
     "class_weight": null,
@@ -355,8 +371,8 @@
     "verbose": -1
   },
   "gini": {
-    "train": 0.684,
-    "valid": 0.5548,
-    "oot": 0.5617
+    "train": 0.6694,
+    "valid": 0.5623,
+    "oot": 0.5691
   }
 }
