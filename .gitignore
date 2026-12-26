@@ -1,0 +1,13 @@
+# Dữ liệu gốc và dữ liệu sinh ra (tạo lại theo README)
+data/
+features/*.parquet
+
+# Không đưa lên repo
+mlflow.db
+mlruns/
+kaggle.json
+.env
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
