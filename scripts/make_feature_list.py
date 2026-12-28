@@ -1,6 +1,6 @@
 # Sinh docs/feature_list.md từ mô hình đã lưu (models/) và bảng chọn biến (features/).
 # Chạy ở cuối m2_model.ipynb:  %run ../scripts/make_feature_list.py
-# Thêm biến mới trong FE -> thêm 1 dòng mô tả vào DESC bên dưới.
+# Thêm biến mới trong FE -> thêm 1 dòng mô tả vào DESC bên dưới (biến tổng hợp hàng loạt *G_ tự sinh mô tả từ tên).
 
 import json
 from datetime import date
@@ -137,6 +137,64 @@ DESC = {
 }
 
 
+# Biến tổng hợp hàng loạt (m1 mục 3.7c, 3.7d) có tên dạng <BẢNG>_<CỬA SỔ>_<NHÓM>_<CỘT>_<PHÉP>,
+# ví dụ BURG_24M_CARD_AMT_CREDIT_SUM_DEBT_MEAN -> mô tả được sinh tự động từ tên.
+GRID_TABLE = {
+    # tiền tố: (đơn vị đếm, mốc thời gian của cửa sổ)
+    "BURG_": ("khoản vay ở tổ chức khác", "mở trong"),
+    "PREVG_": ("đơn vay cũ", "quyết định trong"),
+    "INSG_": ("kỳ trả góp", "đến hạn trong"),
+    "POSG_": ("tháng lịch sử POS", "trong"),
+    "CCG_": ("tháng lịch sử thẻ", "trong"),
+}
+GRID_WIN = {"3M": "3 tháng gần nhất", "6M": "6 tháng gần nhất", "12M": "12 tháng gần nhất",
+            "24M": "24 tháng gần nhất", "ALL": "toàn bộ lịch sử"}
+GRID_SEG = {"ALL": "", "ACTIVE": "đang hoạt động", "CLOSED": "đã đóng", "CONS": "vay tiêu dùng",
+            "CARD": "thẻ tín dụng", "CAR": "vay mua ô tô", "MORT": "vay thế chấp", "MICRO": "vay nhỏ",
+            "APPR": "được duyệt", "REF": "bị từ chối", "CASH": "vay tiền mặt", "REV": "vay hạn mức",
+            "ACT": "hợp đồng đang hoạt động"}
+GRID_COL = {
+    "AMT_CREDIT_SUM_DEBT": "dư nợ", "AMT_CREDIT_SUM_OVERDUE": "số tiền đang quá hạn",
+    "AMT_CREDIT_MAX_OVERDUE": "số tiền quá hạn lớn nhất từng có", "AMT_CREDIT_SUM": "số tiền vay / hạn mức",
+    "CREDIT_DAY_OVERDUE": "số ngày đang quá hạn", "CNT_CREDIT_PROLONG": "số lần gia hạn",
+    "DAYS_CREDIT_ENDDATE": "ngày đáo hạn (số ngày so với ngày nộp đơn)",
+    "DAYS_CREDIT": "ngày mở khoản vay (số ngày trước ngày nộp đơn)",
+    "AMT_APPLICATION": "số tiền xin vay", "AMT_CREDIT": "số tiền được duyệt",
+    "AMT_ANNUITY": "tiền trả góp mỗi kỳ", "AMT_DOWN_PAYMENT": "tiền trả trước", "CNT_PAYMENT": "số kỳ trả",
+    "CREDIT_APP_RATIO": "tỷ lệ tiền được duyệt / tiền xin", "DAYS_DECISION": "ngày quyết định (số ngày trước ngày nộp đơn)",
+    "LATE_DAYS": "số ngày trả trễ", "DAYS_DIFF": "ngày trả − ngày đến hạn (âm = trả sớm)",
+    "IS_LATE": "trả trễ", "UNDERPAY": "số tiền trả thiếu", "PAY_RATIO": "tỷ lệ tiền trả / tiền phải trả",
+    "AMT_INSTALMENT": "tiền phải trả mỗi kỳ", "AMT_PAYMENT": "tiền đã trả",
+    "SK_DPD_DEF": "số ngày quá hạn (sau dung sai)", "SK_DPD": "số ngày quá hạn", "IS_DPD": "quá hạn",
+    "CNT_INSTALMENT_FUTURE": "số kỳ còn lại", "CNT_INSTALMENT": "tổng số kỳ", "REMAIN_RATIO": "tỷ lệ kỳ còn lại / tổng số kỳ",
+    "AMT_BALANCE": "dư nợ thẻ", "UTIL": "tỷ lệ dùng hạn mức", "AMT_DRAWINGS_ATM_CURRENT": "số tiền rút ATM",
+    "AMT_DRAWINGS_CURRENT": "số tiền chi tiêu", "AMT_PAYMENT_TOTAL_CURRENT": "số tiền trả thẻ",
+    "PAY_TO_MIN": "tỷ lệ tiền trả / mức tối thiểu", "CNT_DRAWINGS_CURRENT": "số lần giao dịch",
+}
+GRID_AGG = {"SUM": "Tổng", "MIN": "Nhỏ nhất", "MAX": "Lớn nhất", "MEAN": "Trung bình"}
+GRID_FLAG_AGG = {"SUM": "Số lần", "MAX": "Có ít nhất 1 lần", "MEAN": "Tỷ lệ", "MIN": "Lần nào cũng"}
+
+
+def grid_desc(c):
+    for prefix in GRID_TABLE:
+        if c.startswith(prefix):
+            unit, when = GRID_TABLE[prefix]
+            win, seg, tail = c[len(prefix):].split("_", 2)
+            seg_txt = GRID_SEG.get(seg, seg)
+            scope = f"{unit} {seg_txt}".strip()
+            if win == "ALL":
+                period = "toàn bộ lịch sử"
+            else:
+                period = f"{when} {GRID_WIN[win]}"
+            if tail == "CNT":
+                return f"Số {scope}, {period}"
+            col, agg = tail.rsplit("_", 1)
+            if col.startswith("IS_"):
+                return f"{GRID_FLAG_AGG[agg]} {GRID_COL.get(col, col)} ({scope}, {period})"
+            return f"{GRID_AGG[agg]} {GRID_COL.get(col, col)} ({scope}, {period})"
+    return None
+
+
 def group_of(c):
     if c in cats:
         return "8. Biến phân loại"
@@ -163,7 +221,7 @@ def fmt(x, nd):
 
 tbl = pd.DataFrame({"gain": gain})
 tbl["group"] = [group_of(c) for c in tbl.index]
-tbl["desc"] = [DESC.get(c, "⚠️ chưa có mô tả") for c in tbl.index]
+tbl["desc"] = [DESC.get(c) or grid_desc(c) or "⚠️ chưa có mô tả" for c in tbl.index]
 tbl["IV"] = prof["IV"].reindex(tbl.index)
 tbl["PSI"] = prof["PSI_APP_TEST"].reindex(tbl.index)
 tbl["missing"] = prof["missing"].reindex(tbl.index)
@@ -205,7 +263,7 @@ for grp in sorted(tbl["group"].unique()):
         i += 1
     lines.append("")
 
-no_desc = [c for c in feats if c not in DESC]
+no_desc = [c for c in feats if c not in DESC and grid_desc(c) is None]
 if no_desc:
     lines.append("## ⚠️ Biến chưa có mô tả")
     lines.append("")
