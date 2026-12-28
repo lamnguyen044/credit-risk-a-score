@@ -1,9 +1,10 @@
 {
-  "cutoff": 520,
+  "cutoff": 517,
   "grey_zone": [
-    500,
-    520
+    508,
+    517
   ],
+  "pd_breakeven": 0.2632,
   "base": 600,
   "base_odds": 50,
   "pdo": 20,
