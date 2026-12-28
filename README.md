@@ -12,7 +12,7 @@ Xây dựng mô hình A-Score (PD tại thời điểm nộp đơn) trên dữ l
 
 - Mô hình: LightGBM với 386 biến (370 số, 16 phân loại), hiệu chỉnh xác suất bằng Platt (sigmoid) trên tập valid.
 - Sau hiệu chỉnh, PD trung bình khớp bad rate thực tế: test 8,13% so với 8,11%; OOT 8,09% so với 7,94%.
-- Chính sách đề xuất: cut-off **520 điểm** (duyệt 93,3%, bad rate nhóm được duyệt 6,16%, OOT 6,03%; lợi nhuận kỳ vọng 5,40 tỷ trên tập test), vùng xám 500–519 (4,8% hồ sơ) chuyển thẩm định thủ công.
+- Chính sách đề xuất: cut-off **517 điểm**, đúng điểm hoà vốn PD = 26,3% (duyệt 94,3%, bad rate nhóm được duyệt 6,34%, OOT 6,26%; lợi nhuận kỳ vọng 5,40 tỷ trên tập test). Bootstrap cho cut-off tối ưu trong khoảng 514–518. Vùng xám 508–516 (PD 26,3%–33%, 2,3% hồ sơ) chuyển thẩm định thủ công.
 
 ## Cài đặt
 
@@ -72,7 +72,9 @@ OOT là 20% hồ sơ có `SK_ID_CURR` lớn nhất; phần còn lại chia train
 - Đổi PD sang điểm theo PDO: 600 điểm tương ứng odds 50:1, cứ 20 điểm thì odds tăng gấp đôi.
 - Chia band điểm cố định (`<520`, `520-539`, …, `620+`) để làm chính sách, và band theo decile để đánh giá khả năng xếp hạng. Bad rate giảm đơn điệu theo band trên cả test và OOT.
 - Tính tổn thất dự kiến EL = PD × LGD × EAD (LGD 70%) và lợi nhuận kỳ vọng = (1 − PD) × doanh thu − EL (doanh thu 25% số tiền vay).
-- Mô phỏng cut-off từ 500 đến 680, phân tích độ nhạy theo LGD và tỷ lệ doanh thu. Chính sách cuối cùng lưu ở `models/decision_policy.json`.
+- Mô phỏng cut-off từ 500 đến 680, phân tích độ nhạy theo LGD và tỷ lệ doanh thu.
+- Chốt cut-off tại điểm hoà vốn: duyệt khi (1 − PD) × doanh thu > PD × LGD × EAD, tức PD < 0,25 / (0,25 + 0,70) = 26,3%, tương ứng 517 điểm. Kiểm tra lại bằng quét lợi nhuận từng điểm (tối ưu 517 trên cả test và OOT), bad rate của nhóm biên 5 điểm quanh cut-off, bootstrap 300 lần (514–518) và các ràng buộc kinh doanh (duyệt ≥ 90% → cut-off ≤ 527; bad rate ≤ 5% → cut-off ≥ 536).
+- Chính sách cuối cùng lưu ở `models/decision_policy.json`.
 
 ## Cấu trúc thư mục
 
