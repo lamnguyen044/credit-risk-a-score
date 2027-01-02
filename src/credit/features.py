@@ -511,6 +511,7 @@ def combine(app_feat, hist):
     # Khách không có lịch sử: biến đếm / tổng = 0
     fill = [c for c in hist.columns if c != "SK_ID_CURR" and c.endswith(("_CNT", "_SUM"))]
     df[fill] = df[fill].fillna(0)
+    df = df.copy()                       # gom lại bộ nhớ sau insert / fillna (tránh PerformanceWarning)
 
     df["ANNUITY_TO_MAX_INST"]  = df["AMT_ANNUITY"] / df["INS_INST_MAX"]
     df["ANNUITY_TO_PREV_MEAN"] = df["AMT_ANNUITY"] / df["PREV_AMT_ANNUITY_MEAN"]

@@ -35,7 +35,7 @@ data/
 └── HomeCredit_columns_description.csv
 ```
 
-Chạy lần lượt 4 notebook trong `notebooks/`, mỗi notebook dùng kết quả của notebook trước.
+Chạy lần lượt m1 → m4 trong `notebooks/` (mỗi notebook dùng kết quả của notebook trước), rồi các script ở mục Mốc 4 – Pipeline; `m5_pipeline.ipynb` tổng hợp và kiểm tra phần pipeline.
 
 ## Mốc 1 – Data pipeline & feature engineering
 
@@ -80,7 +80,7 @@ OOT là 20% hồ sơ có `SK_ID_CURR` lớn nhất; phần còn lại chia train
 
 ## Mốc 4 – Pipeline chấm điểm batch
 
-Đưa mô hình từ notebook thành pipeline chạy bằng một lệnh.
+Đưa mô hình từ notebook thành pipeline chạy bằng một lệnh. `notebooks/m5_pipeline.ipynb` chạy và kiểm tra toàn bộ phần này (batch, PSI của điểm, parity, online store, API, độ trễ) với output sẵn.
 
 | Thành phần | Vai trò |
 |---|---|
@@ -106,6 +106,7 @@ Kết quả kiểm tra:
 - Chỉ số tính lại khi đăng ký mô hình khớp m3 (Gini valid 0,579, test 0,577, OOT 0,584).
 - Parity test: 1.000 hồ sơ chấm từ csv thô cho PD lệch dưới 1e-6 và điểm giống hệt so với đường notebook. Trên toàn bộ 48.744 hồ sơ application_test, PD của batch trùng với PD tính từ parquet của m1 (lệch 0).
 - Phân phối quyết định trên application_test: duyệt 95,7%, thẩm định thủ công 2,0%, từ chối 2,4%.
+- PSI của điểm giữa train và application_test: 0,005 (band cố định) và 0,005 (decile), điểm trung vị 575 so với 576: phân phối điểm ổn định.
 - Lập lịch: trên server Linux dùng cron, ví dụ `0 6 * * * cd /opt/a_score && python scripts/score_batch.py --run-date $(date +\%Y\%m\%d)`; trên Windows dùng Task Scheduler với cùng lệnh.
 
 ## Mốc 4 – API chấm điểm real-time
@@ -151,7 +152,8 @@ docker run -p 8000:8000 -e API_KEY=demo-key a-score-api:1
 │   ├── m1_features.ipynb
 │   ├── m2_model.ipynb
 │   ├── m3_evaluation.ipynb
-│   └── m4_decision.ipynb
+│   ├── m4_decision.ipynb
+│   └── m5_pipeline.ipynb
 ├── models/
 │   ├── lgbm_a_score.pkl
 │   ├── calibrated_model.pkl
