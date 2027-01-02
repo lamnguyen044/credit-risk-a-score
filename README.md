@@ -18,7 +18,7 @@ Dự án đi trọn quy trình, từ dữ liệu thô đến mô hình chạy đ
 | **Training** | Huấn luyện và hiệu chỉnh mô hình, rồi đăng ký lên MLflow. Phiên bản đang dùng được gắn alias `champion`. |
 | **Serving** | Batch và API cùng nạp mô hình `champion`. Batch ghi kết quả ra file parquet, API trả kết quả ngay cho hệ thống nộp đơn. |
 
-Huấn luyện, batch và API dùng chung một bộ code tạo biến (`src/credit/features.py`), nên một hồ sơ có cùng kết quả dù được chấm ở đâu. Muốn đổi mô hình chỉ cần chuyển alias `champion` sang phiên bản khác rồi khởi động lại API, không phải sửa code.
+Huấn luyện, batch và API dùng chung một bộ code tạo biến (`src/credit/features.py`), nên một hồ sơ có cùng kết quả dù được chấm ở đâu. Muốn đổi mô hình chỉ cần chuyển alias `champion` sang phiên bản khác rồi khởi động lại API (bản Docker cần build lại image vì mô hình nằm trong image), không phải sửa code.
 
 Bản sơ đồ chỉnh sửa được: [`docs/architecture.excalidraw`](docs/architecture.excalidraw) (mở bằng excalidraw.com).
 
