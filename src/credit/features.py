@@ -360,7 +360,7 @@ def grid_agg(df, time_col, windows, segs, cols, prefix, keep=None, to_float32=Tr
 
     if len(blocks) == 0:
         return pd.DataFrame({"SK_ID_CURR": pd.Series(dtype="int64")})
-    return pd.concat(blocks, axis=1).reset_index()
+    return pd.concat(blocks, axis=1).copy().reset_index()   # copy: gom bộ nhớ, tránh PerformanceWarning
 
 
 def bureau_grid(bureau, keep=None):
