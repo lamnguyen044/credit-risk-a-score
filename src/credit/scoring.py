@@ -43,6 +43,6 @@ def prepare_X(df, features=None):
     for c in features:
         if c in META["categories"]:
             X[c] = pd.Categorical(X[c], categories=META["categories"][c])
-        elif X[c].dtype.kind not in "biuf":          # chỉ đổi cột chưa phải số
+        elif X[c].dtype.kind not in "biuf":
             X[c] = pd.to_numeric(X[c], errors="coerce")
     return X

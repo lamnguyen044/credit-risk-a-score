@@ -10,9 +10,7 @@ import numpy as np
 import pandas as pd
 
 
-# ---------------------------------------------------------------- đọc dữ liệu
 def downcast(df):
-    """float64 -> float32, giống hàm read() trong m1."""
     for c in df.select_dtypes("float64").columns:
         df[c] = df[c].astype("float32")
     return df
@@ -26,7 +24,6 @@ def read_table(data_dir, name, usecols=None, ids=None):
     return df
 
 
-# ---------------------------------------------------------------- 3.1 – 3.2 application
 def clean_application(df, is_train=False):
     df = downcast(df.copy())
 
@@ -72,7 +69,6 @@ def app_features(df):
     return df
 
 
-# ---------------------------------------------------------------- 3.3 bureau -> BUR_*
 def agg_bureau(b, prefix="BUR_"):
     b = b.copy()
     b["IS_ACTIVE"] = (b["CREDIT_ACTIVE"] == "Active").astype(int)
@@ -111,7 +107,6 @@ def bureau_features(bureau):
     return bur_all.join(bur_365, how="left").join(bur_730, how="left").reset_index()
 
 
-# ---------------------------------------------------------------- 3.4 bureau_balance -> BB_*
 def bureau_balance_features(bb, bureau_keys):
     bb = bb.copy()
     bb["IS_LATE"]   = bb["STATUS"].isin(["1", "2", "3", "4", "5"]).astype(int)
@@ -133,7 +128,6 @@ def bureau_balance_features(bb, bureau_keys):
     return g.add_prefix("BB_").reset_index()
 
 
-# ---------------------------------------------------------------- 3.5 installments -> INS_*
 def installment_level(ins):
     """Gộp các lần trả của cùng 1 kỳ thành 1 dòng / kỳ trả góp."""
     return ins.groupby(["SK_ID_CURR", "SK_ID_PREV", "NUM_INSTALMENT_NUMBER"], as_index=False).agg(
@@ -175,7 +169,6 @@ def installment_features(ins):
     return ins_all.join(ins_180, how="left").reset_index()
 
 
-# ---------------------------------------------------------------- 3.6 previous_application -> PREV_*
 def agg_prev(p, prefix="PREV_"):
     p = p.copy()
     for c in ["DAYS_FIRST_DRAWING", "DAYS_FIRST_DUE", "DAYS_LAST_DUE_1ST_VERSION",
@@ -219,7 +212,6 @@ def prev_features(prev):
     return prev_all.join(prev_365, how="left").reset_index()
 
 
-# ---------------------------------------------------------------- 3.7 POS -> POS_*, credit card -> CC_*
 def agg_pos(p, prefix="POS_"):
     p = p.copy()
     p["IS_DPD"]       = (p["SK_DPD"] > 0).astype(int)
@@ -282,7 +274,6 @@ def cc_features(cc):
     return cc_all.join(cc_6m, how="left").reset_index()
 
 
-# ---------------------------------------------------------------- 3.7b lãi suất và hành vi trả nợ
 def rate_features(prev):
     p = prev[(prev["NAME_CONTRACT_STATUS"] == "Approved")
              & (prev["AMT_CREDIT"] > 0)
@@ -326,7 +317,6 @@ def ins_diff_features(ins):
     return g.reset_index()
 
 
-# ---------------------------------------------------------------- 3.7c – 3.7d tổng hợp hàng loạt
 def grid_agg(df, time_col, windows, segs, cols, prefix, keep=None, to_float32=True):
     """Giống grid_agg trong m1 nhưng không chọn biến: chỉ giữ các cột có trong keep.
     keep=None giữ tất cả (rất nặng với bureau)."""
@@ -438,7 +428,6 @@ def cc_grid(cc, keep=None):
         prefix="CCG_", keep=keep)
 
 
-# ---------------------------------------------------------------- bảng lịch sử (offline / online store)
 def history_features(data_dir, ids=None, keep=None):
     """Toàn bộ feature lịch sử, 1 dòng / SK_ID_CURR.
     ids : chỉ tính cho các khách này (None = tất cả). Chỉ dùng để thử nhanh:
@@ -494,9 +483,7 @@ def history_features(data_dir, ids=None, keep=None):
     return hist
 
 
-# ---------------------------------------------------------------- 3.8 ghép application + lịch sử
 def combine(app_feat, hist):
-    """app_feat: kết quả app_features(); hist: kết quả history_features() (hoặc vài dòng đọc từ online store)."""
     df = app_feat.merge(hist, on="SK_ID_CURR", how="left").copy()
 
     # Cờ có/không có lịch sử, đặt ngay sau nhóm CC_ để giữ đúng thứ tự cột như m1
@@ -508,7 +495,6 @@ def combine(app_feat, hist):
     df.insert(pos + 4, "HAS_POS",    df["POS_MONTH_CNT"].notna().astype(int))
     df.insert(pos + 5, "HAS_CC",     df["CC_MONTH_CNT"].notna().astype(int))
 
-    # Khách không có lịch sử: biến đếm / tổng = 0
     fill = [c for c in hist.columns if c != "SK_ID_CURR" and c.endswith(("_CNT", "_SUM"))]
     df[fill] = df[fill].fillna(0)
     df = df.copy()                       # gom lại bộ nhớ sau insert / fillna (tránh PerformanceWarning)
@@ -522,5 +508,4 @@ def combine(app_feat, hist):
 
 
 def build_features(app, hist, is_train=False):
-    """app: application thô (csv hoặc 1 dòng từ API) -> bảng feature đầy đủ."""
     return combine(app_features(clean_application(app, is_train)), hist)

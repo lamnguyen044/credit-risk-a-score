@@ -73,7 +73,7 @@ def test_text_in_number_field(client, sample):
 
 def test_new_customer_without_history(client, sample):
     b = body(sample.iloc[0])
-    b["customer_id"] = 999999999                     # không có trong online store
+    b["customer_id"] = 999999999
     r = client.post("/score", json=b, headers=H)
     assert r.status_code == 200
 

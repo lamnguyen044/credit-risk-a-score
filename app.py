@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from credit.online import build_features_online
 from credit.scoring import prepare_X, to_score, to_band, to_decision
 
-API_KEY = os.environ["API_KEY"]          # không viết cứng trong code
+API_KEY = os.environ["API_KEY"]
 
 (ROOT / "logs").mkdir(exist_ok=True)
 log = logging.getLogger("a_score")
@@ -40,7 +40,6 @@ STATE = {}
 
 @asynccontextmanager
 async def lifespan(app):
-    # Nạp mô hình, danh sách biến và kết nối DB một lần lúc khởi động
     mlflow.set_tracking_uri(f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}")
     mv = mlflow.MlflowClient().get_model_version_by_alias("a_score", "champion")
     STATE["version"] = str(mv.version)

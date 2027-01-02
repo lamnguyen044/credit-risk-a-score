@@ -2,7 +2,6 @@
 
 
 def validate_application(app):
-    """Kiểm tra dữ liệu application thô (trước khi tính feature)."""
     if "SK_ID_CURR" not in app.columns:
         raise ValueError("Thiếu cột SK_ID_CURR")
     if not app["SK_ID_CURR"].is_unique:
@@ -19,7 +18,6 @@ def validate_application(app):
 
 
 def validate_features(X, features, expected_rows=None):
-    """Kiểm tra bảng feature (sau khi tính, trước khi đưa vào mô hình)."""
     missing_cols = [c for c in features if c not in X.columns]
     if missing_cols:
         raise ValueError(f"Thiếu {len(missing_cols)} cột feature, ví dụ {missing_cols[:5]}")

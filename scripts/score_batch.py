@@ -42,27 +42,23 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger("score_batch")
 t0 = time.time()
 
-# 1. Mô hình champion: load theo alias, ghi lại số version thật
 mlflow.set_tracking_uri("sqlite:///mlflow.db")
 mv = mlflow.MlflowClient().get_model_version_by_alias("a_score", "champion")
 model = mlflow.sklearn.load_model("models:/a_score@champion")
 FEAT = json.load(open("features/selected.json"))
 log.info("Mô hình a_score@champion = version %s, %d biến", mv.version, len(FEAT))
 
-# 2. Đọc và kiểm tra hồ sơ cần chấm
 app = read_table(".", args.input.removesuffix(".csv"))
 if "TARGET" in app.columns:
     app = app.drop(columns="TARGET")
 validate_application(app)
 log.info("Đọc %d hồ sơ từ %s", len(app), args.input)
 
-# 3. Feature: lịch sử tính trên toàn bộ bảng rồi ghép với application (cùng code với m1)
 hist = history_features("data", keep=FEAT)
 X = build_features(app, hist)
 validate_features(X, FEAT)
 log.info("Tính xong feature: %d dòng x %d cột (%.0f giây)", X.shape[0], X.shape[1], time.time() - t0)
 
-# 4. Chấm điểm
 p = model.predict_proba(prepare_X(X, FEAT))[:, 1]
 out = pd.DataFrame({"SK_ID_CURR": X["SK_ID_CURR"].values, "pd": p})
 out["score"] = to_score(out["pd"])
@@ -71,7 +67,6 @@ out["decision"] = to_decision(out["score"])
 out["model_version"] = str(mv.version)
 out["scoring_date"] = args.run_date
 
-# 5. Ghi kết quả (ghi đè file cùng ngày) và đánh dấu job thành công
 out.to_parquet(f"output/scores_{args.run_date}.parquet", index=False)
 Path(f"output/_SUCCESS_{args.run_date}").write_text(
     f"{len(out)} dòng, model version {mv.version}, {time.time() - t0:.0f} giây\n")
