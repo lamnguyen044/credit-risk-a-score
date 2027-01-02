@@ -21,3 +21,7 @@ tests/ref_scores.parquet
 
 # Online feature store (tạo lại bằng scripts/build_online_store.py)
 models/online_features.db
+
+# Tài liệu riêng, chỉ giữ trên máy
+/m1_notes.md
+/Tong_quan_du_lieu_Home_Credit.pdf
