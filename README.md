@@ -41,6 +41,8 @@ Chạy lần lượt 4 notebook trong `notebooks/`, mỗi notebook dùng kết q
 
 `notebooks/m1_features.ipynb` gộp 7 bảng dữ liệu về cấp khách hàng và tạo feature: tỷ lệ tài chính trên hồ sơ, lịch sử tín dụng ở tổ chức khác (bureau), các khoản vay trước tại Home Credit, hành vi trả góp, POS và thẻ tín dụng. Phần 3.7b bổ sung lãi suất ước tính của các khoản vay trước và chênh lệch số tiền, số ngày trả so với lịch trong 1000 ngày gần nhất.
 
+Toàn bộ logic tạo feature nằm ở `src/credit/features.py`; m1 gọi các hàm này, và pipeline batch/API cũng gọi đúng các hàm đó nên không bị lệch giữa lúc train và lúc chấm (training–serving skew). m1 chỉ giữ phần EDA và phần chọn biến (`select_grid`).
+
 Phần 3.7c–3.7d tổng hợp hàng loạt các bảng lịch sử: mỗi cột lấy sum, min, max, mean và số bản ghi, theo 5 cửa sổ thời gian (3, 6, 12, 24 tháng và toàn bộ) và theo nhóm (loại khoản vay, trạng thái, loại hợp đồng). Biến được lọc ngay theo missing, top_share, IV ≥ 0,02 (tính trên tập train) và tương quan. Phần này nâng Gini OOT từ 0,569 lên 0,584.
 
 | File | Số dòng | Bad rate |
@@ -76,6 +78,36 @@ OOT là 20% hồ sơ có `SK_ID_CURR` lớn nhất; phần còn lại chia train
 - Chốt cut-off tại điểm hoà vốn: duyệt khi (1 − PD) × doanh thu > PD × LGD × EAD, tức PD < 0,25 / (0,25 + 0,70) = 26,3%, tương ứng 517 điểm. Kiểm tra lại bằng quét lợi nhuận từng điểm (tối ưu 517 trên cả test và OOT), bad rate của nhóm biên 5 điểm quanh cut-off, bootstrap 300 lần (514–518) và các ràng buộc kinh doanh (duyệt ≥ 90% → cut-off ≤ 527; bad rate ≤ 5% → cut-off ≥ 536).
 - Chính sách cuối cùng lưu ở `models/decision_policy.json`.
 
+## Mốc 4 – Pipeline chấm điểm batch
+
+Đưa mô hình từ notebook thành pipeline chạy bằng một lệnh.
+
+| Thành phần | Vai trò |
+|---|---|
+| `src/credit/features.py` | Feature engineering dùng chung cho m1, batch và API |
+| `src/credit/scoring.py` | PD → điểm → band → quyết định (đọc `decision_policy.json`); `prepare_X` ép kiểu theo danh mục lúc train |
+| `src/credit/validate.py` | Kiểm tra đầu vào: trùng ID, thu nhập / số tiền vay thiếu hoặc ≤ 0, thiếu cột, cột gần như rỗng |
+| `scripts/register_model.py` | Tính lại AUC/Gini/KS (`models/eval_report.json`), log mô hình lên MLflow thành `a_score`, gắn alias `champion` |
+| `scripts/score_batch.py` | Nạp `a_score@champion`, tính feature, kiểm tra, chấm và ghi `output/scores_<ngày>.parquet` (kèm `model_version`, `scoring_date`, log và file `_SUCCESS`) |
+| `tests/` | Parity test giữa notebook và batch, test cho hàm kiểm tra đầu vào |
+
+```bash
+python scripts/register_model.py                            # đăng ký mô hình, champion = version mới
+python scripts/score_batch.py --run-date 20270102           # chấm application_test (~90 giây)
+
+python scripts/make_parity_ref.py                           # 1.000 hồ sơ: điểm theo đường notebook + dữ liệu thô
+python scripts/score_batch.py --run-date parity --input tests/parity_input.csv
+python -m pytest -q tests/                                  # 7 passed
+mlflow ui --backend-store-uri sqlite:///mlflow.db           # xem mô hình tại http://127.0.0.1:5000
+```
+
+Kết quả kiểm tra:
+
+- Chỉ số tính lại khi đăng ký mô hình khớp m3 (Gini valid 0,579, test 0,577, OOT 0,584).
+- Parity test: 1.000 hồ sơ chấm từ csv thô cho PD lệch dưới 1e-6 và điểm giống hệt so với đường notebook. Trên toàn bộ 48.744 hồ sơ application_test, PD của batch trùng với PD tính từ parquet của m1 (lệch 0).
+- Phân phối quyết định trên application_test: duyệt 95,7%, thẩm định thủ công 2,0%, từ chối 2,4%.
+- Lập lịch: trên server Linux dùng cron, ví dụ `0 6 * * * cd /opt/a_score && python scripts/score_batch.py --run-date $(date +\%Y\%m\%d)`; trên Windows dùng Task Scheduler với cùng lệnh.
+
 ## Cấu trúc thư mục
 
 ```
@@ -94,10 +126,19 @@ OOT là 20% hồ sơ có `SK_ID_CURR` lớn nhất; phần còn lại chia train
 │   ├── lgbm_a_score.pkl
 │   ├── calibrated_model.pkl
 │   ├── model_meta.json
+│   ├── eval_report.json
 │   └── decision_policy.json
 ├── reports/           # bảng kết quả của m3
 ├── docs/
 │   └── feature_list.md
-└── scripts/
-    └── make_feature_list.py
+├── src/credit/        # features.py, scoring.py, validate.py
+├── scripts/
+│   ├── make_feature_list.py
+│   ├── register_model.py
+│   ├── score_batch.py
+│   └── make_parity_ref.py
+├── tests/             # test_parity.py, test_validate.py
+├── output/            # kết quả chấm batch (không đưa lên repo)
+├── logs/              # log batch (không đưa lên repo)
+└── mlflow.db, mlruns/ # MLflow registry (không đưa lên repo)
 ```

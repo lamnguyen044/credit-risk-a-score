@@ -6,3 +6,8 @@ seaborn==0.13.2
 pyarrow==26.0.1
 ipykernel==7.1.0
 lightgbm==4.7.0
+mlflow==3.19.0
+pytest==9.2.0
+fastapi==0.170.9
+uvicorn==0.54.0
+requests==2.34.2
