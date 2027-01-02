@@ -1,0 +1,8 @@
+# Thư viện tối thiểu để chạy API (Docker). Cùng version với lúc train để unpickle mô hình đúng.
+pandas==3.0.5
+numpy==2.4.2
+scikit-learn==1.9.1
+lightgbm==4.7.0
+mlflow==3.19.0
+fastapi==0.170.9
+uvicorn==0.54.0

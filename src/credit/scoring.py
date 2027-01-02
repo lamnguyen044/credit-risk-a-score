@@ -39,10 +39,10 @@ def prepare_X(df, features=None):
     """Đúng thứ tự cột của mô hình; biến phân loại -> category theo danh mục lúc train, còn lại -> số."""
     if features is None:
         features = META["features"]
-    X =df.reindex(columns=features).copy()
+    X = df.reindex(columns=features).copy()
     for c in features:
         if c in META["categories"]:
             X[c] = pd.Categorical(X[c], categories=META["categories"][c])
-        else:
+        elif X[c].dtype.kind not in "biuf":          # chỉ đổi cột chưa phải số
             X[c] = pd.to_numeric(X[c], errors="coerce")
     return X
