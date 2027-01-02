@@ -34,6 +34,20 @@ Bản sơ đồ chỉnh sửa được: [`docs/architecture.excalidraw`](docs/ar
 
 PD trung bình sát với tỷ lệ nợ xấu thực tế, nên dùng được để tính lợi nhuận và chọn ngưỡng duyệt.
 
+### Đối chiếu trên Kaggle
+
+Dự đoán cho 48.744 hồ sơ `application_test` ([`submission.csv`](submission.csv)) được nộp lên Kaggle (Late Submission) để kiểm tra trên tập có nhãn ẩn:
+
+| Tập | AUC | Gini |
+|---|---|---|
+| OOT | 0,7918 | 0,584 |
+| Kaggle Public | 0,7885 | 0,577 |
+| Kaggle Private | 0,7849 | 0,570 |
+
+AUC Private chỉ thấp hơn OOT 0,007, nên kết quả đánh giá nội bộ không bị lạc quan quá mức.
+
+![Điểm Kaggle](docs/kaggle_submission.png)
+
 ### Chính sách duyệt vay
 
 | Điểm | PD | Quyết định |
