@@ -30,7 +30,6 @@ def application_frame(customer_id, application, schema):
                     raise ValueError(f"Trường {c} phải là số, nhận được {v!r}")
         row[c] = v
 
-    # Tạo từng cột với đúng kiểu ngay từ đầu (nhanh hơn tạo xong rồi ép kiểu)
     cols = {}
     for c, dtype in schema["application"].items():
         if dtype.startswith(("float", "int")):

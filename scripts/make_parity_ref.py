@@ -19,7 +19,6 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 
-# 1. Điểm tham chiếu theo đường notebook (giống m4: ép category, predict_proba, kẹp PD, quy đổi điểm)
 model = joblib.load("models/calibrated_model.pkl")
 meta = json.load(open("models/model_meta.json", encoding="utf-8"))
 policy = json.load(open("models/decision_policy.json", encoding="utf-8"))
@@ -38,7 +37,6 @@ Path("tests").mkdir(exist_ok=True)
 pd.DataFrame({"SK_ID_CURR": ref["SK_ID_CURR"].values, "pd": p, "score": score}) \
     .to_parquet("tests/ref_scores.parquet", index=False)
 
-# 2. Cùng các hồ sơ đó ở dạng thô
 raw = pd.read_csv("data/application_train.csv")
 raw[raw["SK_ID_CURR"].isin(ref["SK_ID_CURR"])].drop(columns="TARGET") \
     .to_csv("tests/parity_input.csv", index=False)

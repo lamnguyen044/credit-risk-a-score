@@ -14,11 +14,11 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--root", default=str(Path(__file__).resolve().parents[1]))
 args = ap.parse_args()
 root = Path(args.root).resolve()
-new = root.as_uri()                       # file:///app hoặc file:///C:/...
+new = root.as_uri()
 
 con = sqlite3.connect(root / "mlflow.db")
 old = con.execute("SELECT artifact_location FROM experiments WHERE name = 'a_score'").fetchone()[0]
-old = old[: old.index("/mlruns")]          # phần gốc project cũ
+old = old[: old.index("/mlruns")]
 print("Gốc cũ:", old, "-> gốc mới:", new)
 
 if old != new:

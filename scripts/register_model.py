@@ -23,7 +23,6 @@ from credit.scoring import META, prepare_X, to_score
 
 model = joblib.load("models/calibrated_model.pkl")
 
-# 1. Kết quả đánh giá trên valid / test / OOT -> models/eval_report.json
 report = {"train_gini": META["gini"]["train"]}
 for name in ["valid", "test", "oot"]:
     d = pd.read_parquet(f"features/{name}.parquet")
@@ -39,10 +38,8 @@ for name in ["valid", "test", "oot"]:
 json.dump(report, open("models/eval_report.json", "w"), indent=2)
 print(json.dumps(report, indent=2))
 
-# 2. Danh sách biến phân loại lúc train, để batch / API ép kiểu giống hệt
 json.dump(META["cat_features"], open("features/cat_features.json", "w"), indent=2)
 
-# 3. Log lên MLflow
 mlflow.set_tracking_uri("sqlite:///mlflow.db")
 mlflow.set_experiment("a_score")
 
@@ -67,7 +64,6 @@ with mlflow.start_run(run_name="lgbm_platt_386f") as run:
                                     registered_model_name="a_score",
                                     serialization_format="cloudpickle")
 
-# 4. Gắn alias champion cho version vừa tạo
 client = mlflow.MlflowClient()
 version = info.registered_model_version
 client.set_registered_model_alias("a_score", "champion", version)
