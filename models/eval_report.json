@@ -1,0 +1,21 @@
+{
+  "train_gini": 0.7171,
+  "valid_auc": 0.7896,
+  "valid_gini": 0.5792,
+  "valid_ks": 0.4375,
+  "valid_pd_mean": 0.0811,
+  "valid_bad_rate": 0.0811,
+  "valid_score_median": 575.0,
+  "test_auc": 0.7884,
+  "test_gini": 0.5768,
+  "test_ks": 0.4409,
+  "test_pd_mean": 0.0813,
+  "test_bad_rate": 0.0811,
+  "test_score_median": 575.0,
+  "oot_auc": 0.7918,
+  "oot_gini": 0.5836,
+  "oot_ks": 0.4497,
+  "oot_pd_mean": 0.0809,
+  "oot_bad_rate": 0.0794,
+  "oot_score_median": 575.0
+}

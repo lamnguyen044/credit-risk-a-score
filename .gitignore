@@ -11,3 +11,10 @@ kaggle.json
 # Python / Jupyter
 __pycache__/
 .ipynb_checkpoints/
+
+# Kết quả chạy pipeline (tạo lại bằng scripts/)
+output/
+logs/
+tests/parity_input.csv
+tests/ref_scores.parquet
+.pytest_cache/
