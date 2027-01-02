@@ -108,6 +108,36 @@ Kết quả kiểm tra:
 - Phân phối quyết định trên application_test: duyệt 95,7%, thẩm định thủ công 2,0%, từ chối 2,4%.
 - Lập lịch: trên server Linux dùng cron, ví dụ `0 6 * * * cd /opt/a_score && python scripts/score_batch.py --run-date $(date +\%Y\%m\%d)`; trên Windows dùng Task Scheduler với cùng lệnh.
 
+## Mốc 4 – API chấm điểm real-time
+
+`app.py` (FastAPI) chấm từng hồ sơ ngay khi khách nộp đơn, dùng cùng mô hình `a_score@champion` và cùng code feature với batch.
+
+- **Online feature store**: `scripts/build_online_store.py` tính sẵn feature lịch sử của 353.895 khách bằng chính các hàm của m1, ghi vào `models/online_features.db` (SQLite, index theo `SK_ID_CURR`, 350 cột). Kiểu dữ liệu từng cột lưu ở `features/online_schema.json` để API khôi phục đúng kiểu như batch.
+- **Lúc request** (`src/credit/online.py`): đọc 1 dòng lịch sử, tính feature từ đơn vay bằng `build_features()`, rồi `prepare_X` và mô hình. Khách chưa có lịch sử vẫn chấm được (biến lịch sử = missing, biến đếm = 0).
+- **Endpoint**: `POST /score` trả `request_id`, `pd`, `score`, `band`, `decision`, `model_version`; `GET /health`. Mã lỗi: 401 sai API key, 422 dữ liệu sai (thu nhập / số tiền vay ≤ 0, chữ trong trường số, thiếu trường bắt buộc), 503 đang khởi động. Mỗi response có header `X-Latency-ms`.
+- **Log** (`logs/api.log`): chỉ request_id, PD, điểm, band, quyết định, version, latency; không log thông tin cá nhân. API key đọc từ biến môi trường.
+
+```bash
+python scripts/build_online_store.py                        # ~2 phút, 411 MB
+$env:API_KEY="demo-key"; uvicorn app:app --port 8000        # PowerShell (bash: API_KEY=demo-key uvicorn ...)
+python scripts/latency_test.py                              # 200 request liên tiếp
+python -m pytest -q tests/                                  # 14 passed (gồm parity API – batch)
+```
+
+Kết quả kiểm tra:
+
+- Parity API – batch: 200 hồ sơ application_test gửi qua API cho điểm giống hệt batch, PD lệch < 1e-6 (API làm tròn PD 6 chữ số).
+- Độ trễ trên máy cá nhân (200 request liên tiếp): p50 ≈ 92 ms, p95 ≈ 106 ms, p99 ≈ 120 ms. Thời gian chủ yếu ở bước ghép feature (~25 ms) và mô hình 1.431 cây + hiệu chỉnh (~27 ms).
+
+**Docker**: `Dockerfile` cài thư viện tối thiểu (`requirements-api.txt`), copy code, mô hình, MLflow và online store, rồi chạy `scripts/relocate_mlflow.py` để đổi đường dẫn artifact trong `mlflow.db` sang `/app` (MLflow lưu đường dẫn tuyệt đối của máy đăng ký mô hình).
+
+```bash
+docker build -t a-score-api:1 .
+docker run -p 8000:8000 -e API_KEY=demo-key a-score-api:1
+```
+
+**Đưa version mới vào production**: chạy song song model mới ở shadow mode, rồi champion–challenger trên một phần nhỏ lưu lượng; khi đạt thì chuyển alias `champion` sang version mới (`client.set_registered_model_alias`), lỗi thì chuyển lại version cũ. Code không cần sửa vì API luôn load `a_score@champion`.
+
 ## Cấu trúc thư mục
 
 ```
@@ -131,13 +161,18 @@ Kết quả kiểm tra:
 ├── reports/           # bảng kết quả của m3
 ├── docs/
 │   └── feature_list.md
-├── src/credit/        # features.py, scoring.py, validate.py
+├── src/credit/        # features.py, scoring.py, validate.py, online.py
 ├── scripts/
 │   ├── make_feature_list.py
 │   ├── register_model.py
 │   ├── score_batch.py
-│   └── make_parity_ref.py
-├── tests/             # test_parity.py, test_validate.py
+│   ├── make_parity_ref.py
+│   ├── build_online_store.py
+│   ├── latency_test.py
+│   └── relocate_mlflow.py
+├── app.py             # API FastAPI
+├── Dockerfile, .dockerignore, requirements-api.txt
+├── tests/             # test_parity.py, test_validate.py, test_api.py
 ├── output/            # kết quả chấm batch (không đưa lên repo)
 ├── logs/              # log batch (không đưa lên repo)
 └── mlflow.db, mlruns/ # MLflow registry (không đưa lên repo)
